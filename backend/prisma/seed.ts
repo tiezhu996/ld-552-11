@@ -14,6 +14,8 @@ async function main() {
   await prisma.candidate.deleteMany();
   await prisma.job.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.onboardingTask.deleteMany();
+  await prisma.onboardingTodo.deleteMany();
   const passwordHash = await bcrypt.hash('talentflow123', 10);
   const [admin, hr, manager, interviewer] = await Promise.all([
     prisma.user.create({ data: { name: '系统管理员', email: 'admin@talentflow.local', passwordHash, role: UserRole.ADMIN } }),
@@ -29,6 +31,17 @@ async function main() {
   const r2 = await prisma.resume.create({ data: { candidateId: c2.id, jobId: job1.id, resumeUrl: 'https://files.example.com/resumes/wangyining.pdf', status: ResumeStatus.SCREENING } });
   await prisma.interview.create({ data: { resumeId: r1.id, interviewerId: interviewer.id, round: 1, scheduledAt: new Date(Date.now() + 86400000), duration: 60, type: InterviewType.TECHNICAL, result: InterviewResult.PENDING, notes: '重点考察组件架构与状态管理。' } });
   await prisma.offer.create({ data: { candidateId: c1.id, jobId: job1.id, salary: '42000', startDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30), status: OfferStatus.DRAFT, approverId: manager.id } });
+  await prisma.onboardingTodo.createMany({
+    data: [
+      { title: '发送入职欢迎邮件', description: '包含公司介绍、入职须知和首日安排', sortOrder: 1 },
+      { title: '准备入职资料清单', description: '身份证、学历证明、离职证明等材料', sortOrder: 2 },
+      { title: '开通办公账号', description: '邮箱、企业微信、OA系统等', sortOrder: 3 },
+      { title: '分配工位与设备', description: '电脑、显示器、办公桌椅', sortOrder: 4 },
+      { title: '安排入职培训', description: '公司文化、规章制度、安全培训', sortOrder: 5 },
+      { title: '确认入职体检', description: '安排体检并收取体检报告', sortOrder: 6 },
+      { title: '签订劳动合同', description: '准备合同文本并安排签署', sortOrder: 7 },
+    ],
+  });
   await prisma.auditLog.create({ data: { actorId: hr.id, action: 'Resume_STATUS_CHANGE', entity: 'Resume', entityId: r1.id, beforeStatus: 'SHORTLISTED', afterStatus: 'INTERVIEWING', reason: '通过电话初筛', ipAddress: '127.0.0.1', candidateId: c1.id } });
   console.log({ admin: admin.email, hr: hr.email, manager: manager.email, interviewer: interviewer.email, password: 'talentflow123' });
 }
